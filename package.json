@@ -1,0 +1,16 @@
+{
+  "name": "lottery-rng-render",
+  "version": "1.0.0",
+  "description": "Lottery-style 0-9 RNG demo for Render. Emits intermediate (:35) and final (:00) results each minute via WebSocket.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.2"
+  },
+  "engines": {
+    "node": "18.x"
+  }
+}
