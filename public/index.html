@@ -1,0 +1,129 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hackii RNG — SHREE syam</title>
+  <style>
+    :root { --bg:#071022; --card:#0b1730; --accent:#8fd3ff; --muted:#9fb0c6; }
+    body { font-family: Inter, system-ui, Arial; background: linear-gradient(180deg,#071022 0%, #07162a 100%); color: white; margin:0; padding:20px; }
+    .header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+    h1{ margin:0; font-size:20px; }
+    .brand { font-weight:700; color:var(--accent); }
+    .subtitle { color:var(--muted); font-size:12px; }
+    .card { background:var(--card); border-radius:12px; padding:16px; box-shadow: 0 6px 30px rgba(0,0,0,0.6); }
+    .grid { display:grid; grid-template-columns: 1fr 320px; gap:16px; }
+    .big { font-size:44px; letter-spacing:6px; font-weight:700; color:var(--accent); text-align:center; padding:24px 0; }
+    .small { text-align:center; font-size:14px; color:var(--muted); }
+    .history { max-height:420px; overflow:auto; margin-top:12px; font-size:13px; color:var(--muted); }
+    .row { display:flex; justify-content:space-between; padding:8px 6px; border-bottom:1px solid rgba(255,255,255,0.02); }
+    .label { font-weight:600; color:#cfefff; }
+    .meta { font-size:12px; color:var(--muted); }
+    .footer { margin-top:12px; font-size:12px; color:var(--muted); text-align:center; }
+    .badge { background: rgba(255,255,255,0.03); padding:6px 10px; border-radius:8px; display:inline-block; font-size:12px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1 class="brand">Hackii copyright hackii — <span style="font-weight:500">SHREE syam</span></h1>
+      <div class="subtitle">Real • 4th level • Wall-time & Date • Lottery 0–9 generator</div>
+    </div>
+    <div class="badge" id="clock">--:--:--</div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <div class="small">Intermediate (display at :35)</div>
+        <div id="intermediate" class="big">-</div>
+        <div class="small" id="intermediate_time">--</div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="card">
+        <div class="small">Final (display at :00)</div>
+        <div id="final" class="big">-</div>
+        <div class="small" id="final_time">--</div>
+      </div>
+
+      <div class="footer">This demo uses combined CSPRNG + system entropy (/dev/urandom) as a best-effort hardware entropy source.</div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div><strong>History (latest first)</strong></div>
+          <div class="meta" id="now_iso">--</div>
+        </div>
+        <div class="history" id="history_list"></div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="card" style="margin-top:8px;">
+        <div style="font-size:13px; color:var(--muted);">About</div>
+        <div style="margin-top:8px; font-size:13px;">
+          Name: <strong>Hackii copyright hackii</strong><br>
+          Title: <strong>SHREE syam</strong><br>
+          Mode: <strong>Real (combined entropy)</strong><br>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const clockEl = document.getElementById('clock');
+    const nowIso = document.getElementById('now_iso');
+    const interEl = document.getElementById('intermediate');
+    const finalEl = document.getElementById('final');
+    const interTime = document.getElementById('intermediate_time');
+    const finalTime = document.getElementById('final_time');
+    const histList = document.getElementById('history_list');
+
+    function updateClock() {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      const ss = String(d.getSeconds()).padStart(2,'0');
+      clockEl.innerText = `${hh}:${mm}:${ss}`;
+      nowIso.innerText = d.toISOString().slice(0,16).replace('T',' ');
+    }
+    setInterval(updateClock, 500);
+    updateClock();
+
+    function renderHistory(history) {
+      histList.innerHTML = '';
+      for (let i=0;i<history.length;i++){
+        const r = history[i];
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `<div>
+            <div class="label">${r.minute.replace('T',' ')}</div>
+            <div class="meta">int:${r.intermediate} final:${r.final}</div>
+          </div>
+          <div class="meta">${new Date(r.generatedAt_final).toLocaleTimeString()}</div>`;
+        histList.appendChild(row);
+      }
+    }
+
+    socket.on('state', (s) => {
+      if (s.now) nowIso.innerText = new Date(s.now).toISOString().slice(0,16).replace('T',' ');
+      if (s.history) renderHistory(s.history);
+    });
+
+    socket.on('intermediate', (d) => {
+      interEl.innerText = d.value;
+      interTime.innerText = 'Intermediate at: ' + new Date(d.when).toLocaleString();
+    });
+    socket.on('final', (d) => {
+      finalEl.innerText = d.value;
+      finalTime.innerText = 'Final at: ' + new Date(d.when).toLocaleString();
+    });
+  </script>
+</body>
+</html>
+￼Enter
